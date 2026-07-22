@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
+import { useAuthStore } from '../stores/auth'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -7,7 +8,7 @@ const router = createRouter({
     {
       path: '/',
       name: 'inicio',
-      component: HomeView, // El Home sí lo cargamos de inmediato
+      component: HomeView,
     },
     {
       path: '/eventos',
@@ -39,11 +40,36 @@ const router = createRouter({
       name: 'portafolio',
       component: () => import('../views/PortfolioView.vue'),
     },
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('../views/LoginView.vue'),
+      meta: { guestOnly: true },
+    },
+    {
+      path: '/registro',
+      name: 'registro',
+      component: () => import('../views/RegisterView.vue'),
+      meta: { guestOnly: true },
+    },
   ],
-  // Esto hace que al cambiar de ruta, la página siempre vuelva arriba
-  scrollBehavior(to, from, savedPosition) {
+  scrollBehavior() {
     return { top: 0 }
   },
+})
+
+router.beforeEach(async (to) => {
+  const authStore = useAuthStore()
+
+  if (!authStore.initialized) {
+    await authStore.initAuth()
+  }
+
+  if (to.meta.guestOnly && authStore.isAuthenticated) {
+    return { name: 'inicio' }
+  }
+
+  return true
 })
 
 export default router

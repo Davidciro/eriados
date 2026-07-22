@@ -1,6 +1,16 @@
 <script setup>
-// Importamos los componentes del router
-import { RouterLink, RouterView } from 'vue-router'
+import { computed } from 'vue'
+import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { useAuthStore } from './stores/auth'
+
+const router = useRouter()
+const authStore = useAuthStore()
+const userEmail = computed(() => authStore.user?.email ?? '')
+
+const signOut = async () => {
+  await authStore.signOut()
+  router.push('/')
+}
 </script>
 
 <template>
@@ -20,6 +30,13 @@ import { RouterLink, RouterView } from 'vue-router'
       <RouterLink to="/merch">Merch</RouterLink>
       <RouterLink to="/portafolio">Portafolio</RouterLink>
       <RouterLink to="/contacto">Contacto</RouterLink>
+      <template v-if="authStore.isAuthenticated">
+        <button class="auth-action" @click.prevent="signOut">Cerrar sesión</button>
+      </template>
+      <template v-else>
+        <RouterLink to="/login">Login</RouterLink>
+        <RouterLink to="/registro">Registro</RouterLink>
+      </template>
     </nav>
   </header>
 
@@ -72,12 +89,30 @@ body {
 
 /* El link activo o sobre el que pasas el mouse se vuelve blanco puro */
 .nav-links a.router-link-active,
-.nav-links a:hover {
-  color: #ffffff;
-  font-weight: bold;
-}
+  .nav-links a:hover,
+  .nav-links button:hover {
+    color: #ffffff;
+    font-weight: bold;
+  }
+
+  .auth-action {
+    background: transparent;
+    border: none;
+    color: #888888;
+    cursor: pointer;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 0;
+  }
+
+  .auth-action:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
 
 .main-content {
   min-height: calc(100vh - 80px);
 }
 </style>
+  }
