@@ -1,7 +1,25 @@
 <template>
   <div class="home-container">
-    <!-- 1. JUMBOTRON (Portada) -->
-    <section class="jumbotron">
+    <!-- 1. HERO / PORTADA CON VIDEO -->
+    <section class="jumbotron" ref="heroSection">
+      <div class="hero-poster" aria-hidden="true"></div>
+      <iframe
+        class="hero-video"
+        src="https://www.youtube.com/embed/SoUrfjui79g?autoplay=1&mute=1&loop=1&controls=0&playlist=SoUrfjui79g&playsinline=1&rel=0&modestbranding=1&showinfo=0&iv_load_policy=3&disablekb=1"
+        title="ERIADOS video de portada"
+        allow="
+          accelerometer;
+          autoplay;
+          clipboard-write;
+          encrypted-media;
+          gyroscope;
+          picture-in-picture;
+          web-share;
+        "
+        allowfullscreen
+      />
+      <div class="hero-overlay"></div>
+
       <div class="jumbotron-content">
         <h1>ERIADOS</h1>
         <p>Bienvenidos al sitio oficial</p>
@@ -43,11 +61,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useNews } from '../composables/useNews'
 
 const { news, isLoading, error, fetchNews } = useNews()
 const carousel = ref(null)
+const heroSection = ref(null)
 
 const scrollCarousel = (direction) => {
   if (!carousel.value) return
@@ -66,28 +85,88 @@ const scrollCarousel = (direction) => {
   }
 }
 
+const updateHeroParallax = () => {
+  if (!heroSection.value) return
+
+  const scrollY = window.scrollY || window.pageYOffset
+  const translateY = Math.min(scrollY * 0.12, 80)
+  const opacity = Math.max(0.55, 0.95 - scrollY / 900)
+
+  heroSection.value.style.setProperty('--hero-translate', `${translateY}px`)
+  heroSection.value.style.setProperty('--hero-opacity', opacity.toFixed(2))
+}
+
 onMounted(() => {
   fetchNews()
+  updateHeroParallax()
+  window.addEventListener('scroll', updateHeroParallax, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', updateHeroParallax)
 })
 </script>
 
 <style scoped>
+.home-container {
+  overflow-x: hidden;
+}
+
 .jumbotron {
-  height: 60vh;
-  background-image: url('https://via.placeholder.com/1920x1080/1a1a1a/ffffff?text=FOTO+DE+LA+BANDA');
-  background-size: cover;
-  background-position: center;
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-height: min(100vh, 900px);
+  margin: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   text-align: center;
+  overflow: hidden;
   border-bottom: 1px solid #1a1a1a;
+  background-color: #000;
+  padding-top: 0;
+}
+
+.hero-poster {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(135deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.65)),
+    url('https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1600&q=80');
+  background-size: cover;
+  background-position: center;
+  transform: scale(1.05);
+  filter: brightness(0.7);
+}
+
+.hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+  transform: translateY(var(--hero-translate, 0px)) scale(1.08);
+  filter: brightness(0.95) saturate(1.15);
+  opacity: var(--hero-opacity, 0.95);
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.3) 100%);
+  z-index: 1;
 }
 
 .jumbotron-content {
-  background: rgba(0, 0, 0, 0.6);
+  position: relative;
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.35);
   padding: 3rem 5rem;
   border-radius: 8px;
+  backdrop-filter: blur(2px);
+  margin-top: 0;
 }
 
 .jumbotron h1 {
